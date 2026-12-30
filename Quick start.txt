@@ -1,0 +1,37 @@
+RIFT 0.4.0   |   WINDOWS x64
+
+Open at least two windows, then run Rift.exe. The device appears near
+the lower right on first launch. Drag the handle to move it.
+
+QUICK SHOT
+Press Alt + Q. Keep Alt down, scroll to choose a window and release Alt
+to travel. Esc cancels. If another program owns Alt + Q, use the device.
+
+OPEN A PORTAL
+Click the device, then click where you want the shot to land.
+Scroll over the portal or device to change destinations.
+Click in the portal to travel. Press Esc or right-click to cancel.
+
+BROWSER TABS
+Scroll past the windows to see background tabs reported by the browser.
+They appear by title. Allow a moment for Rift to find them.
+
+THROW A WINDOW
+With the portal open, drag a window by its title bar. Release the pointer
+inside the portal to minimize that window. The window shrinks as you
+drag toward the center. Pull away to return it to full size. Restore it from the taskbar.
+On multiple monitors, hold Shift as you drop to send it to the next
+display instead. Use an ordinary, unmaximized window for best results.
+
+SPIN THE DIAL
+With at least two destinations, spin six wheel notches in one direction
+over the dial in about a quarter second for a random trip.
+
+SETTINGS
+Right-click the idle device or tray icon to toggle sound, hide the
+device or quit. Ctrl + Alt + P toggles visibility.
+Rift saves the device position and sound in
+%LOCALAPPDATA%\Rift\preferences.ini.
+
+The artwork, sounds and application code are in Rift.exe. You can run
+it alone. No installer or separate library download is needed.

@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Orbital Atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#121329;color:#fff;font:16px 'Segoe UI',sans-serif}
+main{height:100vh;display:flex;flex-direction:column;justify-content:space-between;padding:4vh 6vw 6vh;overflow:hidden;position:relative;isolation:isolate}
+header,footer{display:flex;align-items:center;justify-content:space-between}header{font-weight:600;letter-spacing:.02em;font-size:1.5vw}em{font-style:normal;color:#ffdfae}small{font:600 1.05vw Consolas;letter-spacing:.15em;text-transform:uppercase}
+h1{font:bold 8.4vw/1 'Segoe UI';letter-spacing:-.065em;margin:.15em 0 .24em}p{font-size:1.45vw;color:#e6dbf7;line-height:1.55;margin:0}
+svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+footer{padding-top:3vh;border-top:1px solid #ffffff30;color:#e2d6ef}b{font-size:2vw}section{margin-top:-5vh}
+</style>
+<main><svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice">
+<defs>
+<radialGradient id="space" cx=".69" cy=".42" r=".65"><stop stop-color="#ac699c"/><stop offset=".49" stop-color="#453779"/><stop offset="1" stop-color="#100e26"/></radialGradient>
+<linearGradient id="body" x2=".26" y2="1"><stop stop-color="#fff1b6"/><stop offset=".38" stop-color="#ffad74"/><stop offset=".64" stop-color="#e9716c"/><stop offset="1" stop-color="#74396b"/></linearGradient>
+<radialGradient id="light" cx=".25" cy=".13" r=".9"><stop stop-color="#fff5b3" stop-opacity=".55"/><stop offset=".65" stop-color="#d95e75" stop-opacity="0"/><stop offset="1" stop-color="#221448" stop-opacity=".95"/></radialGradient>
+<clipPath id="globe"><circle r="237"/></clipPath></defs>
+<rect width="1440" height="800" fill="url(#space)"/><g id="stars"></g>
+<g transform="translate(973 387) rotate(-22)">
+<g fill="none" stroke="#ffefd7" opacity=".65"><ellipse rx="476" ry="128"/><ellipse rx="400" ry="96" stroke-width="4"/><ellipse rx="535" ry="186" opacity=".36"/></g>
+<g clip-path="url(#globe)"><circle r="237" fill="url(#body)"/><g id="stripes"></g><circle r="237" fill="url(#light)"/></g>
+<g fill="none" stroke="#ffe3be"><path d="M-476 0a476 128 0 0 0 952 0" opacity=".6"/><path d="M-400 0a400 96 0 0 0 800 0" stroke-width="4" opacity=".66"/><path d="M-435 0a435 111 0 0 0 870 0" stroke-width="19" opacity=".22"/></g><circle cx="-337" cy="52" r="36" fill="url(#body)"/><circle cx="365" cy="-82" r="18" fill="url(#body)"/></g></svg>
+<header><span>◉ &nbsp; Orbital Atlas</span><small>Field guide &nbsp; / &nbsp; 06</small></header>
+<section><small><em>06 &nbsp; ─── &nbsp; The gas giants</em></small><h1>Saturn</h1><p>Ice, dust and a thousand rings.<br>Explore the outer solar system.</p></section>
+<footer><small>Distance from sun &nbsp; <em>9.58 AU</em></small><small>Orbit &nbsp; <em>29.4 years</em></small><b>←　→</b></footer></main>
+<script>
+if(location.search)document.title=(location.search.includes('moon')?'Moon':'Ring')+' | Orbital Atlas'
+let seed=71, rand=()=> (seed=seed*16807%2147483647)/2147483647;
+for(let i=0;i<320;i++)stars.innerHTML+='<circle cx="'+rand()*1440+'" cy="'+rand()*800+'" r="'+(rand()*1.35+.4)+'" fill="white" opacity="'+rand()+'"/>'
+for(let i=0;i<48;i++)stripes.innerHTML+='<path d="M-270 '+(-236+i*10)+'q245 59 554 0" stroke="'+(rand()>.55?'#be485c':'#fff2ac')+'" fill="none" opacity="'+(.05+rand()*.35)+'" stroke-width="'+(2+rand()*16)+'"/>'
+</script>
