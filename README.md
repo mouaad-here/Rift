@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/mouaad-here/Rift-/releases/latest/download/Rift.exe">Download Rift.exe for Windows x64</a></strong>
-  &nbsp; · &nbsp; <a href="https://github.com/mouaad-here/Rift-/releases">Releases</a>
+  <strong><a href="https://github.com/mouaad-here/Rift/releases/latest/download/Rift.exe">Download Rift.exe for Windows x64</a></strong>
+  &nbsp; · &nbsp; <a href="https://github.com/mouaad-here/Rift/releases">Releases</a>
   &nbsp; · &nbsp; <a href="previews/window-throw.mp4">Watch with sound</a>
 </p>
 
@@ -20,7 +20,7 @@
 
 ## Take your first trip
 
-1. **Run [Rift.exe](https://github.com/mouaad-here/Rift-/releases/latest/download/Rift.exe)** with at least two windows open. The little device appears near the lower-right corner. Drag its handle to move it.
+1. **Run [Rift.exe](https://github.com/mouaad-here/Rift/releases/latest/download/Rift.exe)** with at least two windows open. The little device appears near the lower-right corner. Drag its handle to move it.
 2. **Click the device** to see your open windows together. Pick a thumbnail, then click where you want the portal. To use the highlighted window, click directly outside the grid.
 3. **Click inside the portal** to fly through to the selected window. Scroll over the portal to change destinations first, or press **Esc** to cancel.
 
@@ -64,8 +64,8 @@ The release app does not record the desktop, send data over the network, install
 Use Windows x64 with MSYS2 UCRT64 `g++` and `windres` on your PATH. Quit any running copy of Rift, then run these commands in PowerShell.
 
 ```powershell
-git clone https://github.com/mouaad-here/Rift-.git
-Set-Location Rift-
+git clone https://github.com/mouaad-here/Rift.git
+Set-Location Rift
 .\build.ps1
 .\Rift.exe
 ```
