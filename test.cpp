@@ -142,7 +142,7 @@ Color sample(App& app,const wchar_t *file=nullptr) {
 }
 // Optionally capture just the test monitor, while one of the fixtures is in
 // front. Skip the recording immediately if another application takes focus.
-void demo(App& app,RECT area,POINT goal) {
+void demo(App& app,RECT area,POINT goal,HWND* fixtures) {
     constexpr int width=1280,height=800;
     const int fps=30;
     std::ofstream video("build/sample.bgra",std::ios::binary);
@@ -156,6 +156,11 @@ void demo(App& app,RECT area,POINT goal) {
     SetBrushOrgEx(bitmap,0,0,nullptr);
     POINT pointer{};
     bool showCursor=false;
+    int ripple=-1;
+    std::ofstream cues("build/cues.txt");
+    auto mark=[&](const char* event) {
+        cues<<event<<"="<<int(video.tellp()/(width*height*4)*1000/fps)<<std::endl;
+    };
     auto clearFrame=[&](){
         for(HWND h=GetTopWindow(nullptr);h;h=GetWindow(h,GW_HWNDNEXT)){
             RECT rect{},intersection{};
@@ -165,7 +170,7 @@ void demo(App& app,RECT area,POINT goal) {
             if(hidden)continue;
             DWORD pid=0;GetWindowThreadProcessId(h,&pid);
             if(pid!=GetCurrentProcessId())return false;
-            if(h==app.original)return EqualRect(&area,&intersection)!=0;
+            if(h==GetForegroundWindow())return EqualRect(&area,&intersection)!=0;
         }
         return false;
     };
@@ -180,6 +185,13 @@ void demo(App& app,RECT area,POINT goal) {
             art.SetSmoothingMode(SmoothingModeAntiAlias);
             art.TranslateTransform((pointer.x-area.left)*float(width)/(area.right-area.left),
                                    (pointer.y-area.top)*float(height)/(area.bottom-area.top));
+            if(ripple>=0 && ripple<8) {
+                float radius=9+4*ripple;
+                Pen halo(Color(230-26*ripple,209,255,138),4.f);
+                art.DrawEllipse(&halo,-radius,-radius,2*radius,2*radius);
+                if(ripple<3)art.ScaleTransform(.82f,.82f);
+                ++ripple;
+            }
             PointF arrow[]={{0,0},{1,29},{8,22},{14,34},{20,31},{14,19},{24,19}};
             SolidBrush white(Color(255,255,255));
             Pen dark(Color(13,20,45),2.f);
@@ -195,6 +207,7 @@ void demo(App& app,RECT area,POINT goal) {
         demoPage=std::make_unique<Bitmap>(L"build/browser.png");
         demoCode=std::make_unique<Bitmap>(L"build/editor.png");
         expect(demoPage->GetLastStatus()==Ok && demoCode->GetLastStatus()==Ok,"Safe demo captures loaded");
+        SetWindowTextW(fixtures[0],L"Orbital Atlas  \u2014  Google Chrome");
         InvalidateRect(GetForegroundWindow(),nullptr,FALSE);
         UpdateWindow(GetForegroundWindow());
     }
@@ -207,26 +220,78 @@ void demo(App& app,RECT area,POINT goal) {
         start.x,start.y,w,h,nullptr,nullptr,GetModuleHandle(nullptr),nullptr);
     SetWindowLongPtrW(note,GWLP_USERDATA,3);
     ShowWindow(note,SW_SHOWNOACTIVATE);UpdateWindow(note);
-    SetWindowPos(note,app.overlay,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
+    SetForegroundWindow(fixtures[2]);
+    tick(100);
     POINT grab{start.x+w/2,start.y+h/34};
+    POINT device{app.anchor.x+app.hud.dw/3,app.anchor.y+app.hud.dh/2};
     showCursor=true;
-    pointer={app.anchor.x+app.hud.dw/3,app.anchor.y+app.hud.dh/2};
-    frame(10);
-    app.arm();
-    // Use the same two sample destinations as the integration test.
-    std::erase_if(app.apps,[&](const Window& item){return item.handle==note;});
-    app.selection=0;app.select();
-    app.shoot(goal);app.unstable=false;
-    pointer=goal;
-    for(int i=0;i<app.flightDuration*fps;++i) {
-        app.began=at(i/float(fps));app.draw();frame();
-    }
-    app.land();
+    pointer=device;
+    app.demoCursor=&pointer;
     auto tween=[](POINT a,POINT b,float f){
         return POINT{LONG(std::lerp(float(a.x),float(b.x),f)),LONG(std::lerp(float(a.y),float(b.y),f))};
     };
-    for(int i=0;i<32;++i) {
-        pointer=tween(goal,grab,ease((i-8)/20.f));
+    auto click=[&](){
+        POINT pt=pointer;ScreenToClient(app.overlay,&pt);
+        app.process(WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(pt.x,pt.y));
+        app.process(WM_LBUTTONUP,0,MAKELPARAM(pt.x,pt.y));
+        ripple=0;
+    };
+    auto move=[&](POINT p,int n) {
+        POINT a=pointer;
+        for(int i=1;i<=n;i++){
+            pointer=tween(a,p,ease(i/float(n)));
+            app.draw();frame();
+        }
+    };
+    auto fire=[&](HWND target,POINT point,bool first) {
+        click();
+        expect(app.picker.open() && app.picker.tiles.size()==4,"Gun click shows all four open windows");
+        auto tile=std::find_if(app.picker.tiles.begin(),app.picker.tiles.end(),
+            [&](auto& t){return t.source==target;});
+        expect(tile!=app.picker.tiles.end() && tile->thumbnail,"Destination is visible in the grid");
+        auto b=tile->box;
+        for(int i=0;i<6;i++){app.draw();frame();}
+        move({(b.left+b.right)/2,(b.top+b.bottom)/2},first?12:8);
+        frame(first?8:3);
+        mark(first?"pick":"pick2");
+        click();
+        expect(!app.picker.open() && app.phase==Phase::Aiming && app.apps[app.selection].handle==target,
+               "Clicking a window selects it and leaves the device aimed");
+        move(point,9);
+        mark(first?"shot":"shot2");
+        click();
+        expect(app.phase==Phase::Flying,"Target click fires a shot");
+        app.unstable=false;
+        for(int i=0;i<app.flightDuration*fps;++i) {
+            app.began=at(i/float(fps));app.draw();frame();
+        }
+        app.land();
+    };
+    frame(7);
+    POINT entry{area.left+sw*46/100,area.top+sh*44/100};
+    fire(fixtures[0],entry,true);
+    for(int i=0;i<26;i++){
+        pointer=tween({entry.x+app.hud.rx/3,entry.y+app.hud.ry/4},entry,ease((i-10)/14.f));
+        app.began=at(i/float(fps));app.draw();frame();
+    }
+    mark("travel");
+    click();
+    expect(app.phase==Phase::Traveling,"Click inside portal initiates the pull-through");
+    for(int i=0;i<=24;i++) {
+        showCursor=i<7;
+        app.began=at(i/float(fps));app.draw();frame();
+    }
+    expect(GetForegroundWindow()==fixtures[0] && app.phase==Phase::Landing,"Trip arrives in the selected window");
+    for(int i=0;i<=12;i++){app.began=at(i/float(fps));app.draw();frame();}
+    expect(app.idle(),"Landing restores the device");
+    frame(8);
+    // Bring the sample editor forward over the newly reached browser.
+    SetWindowPos(note,app.overlay,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
+    showCursor=true;
+    move(device,12);
+    fire(fixtures[1],goal,false);
+    for(int i=0;i<24;++i) {
+        pointer=tween(goal,grab,ease((i-5)/18.f));
         app.began=at(i/float(fps));app.draw();frame();
     }
     const auto originalStyle=GetWindowLongPtrW(note,GWL_EXSTYLE)&WS_EX_TOPMOST;
@@ -247,18 +312,19 @@ void demo(App& app,RECT area,POINT goal) {
             app.began=at(1.1f+index++/float(fps));app.draw();frame();
         }
     };
-    glide({goal.x-app.hud.rx/4,goal.y+10},33);
+    glide({goal.x-app.hud.rx/4,goal.y+10},22);
     expect(app.toss.dimmed && app.toss.shown.right-app.toss.shown.left<w/2,"Window shrinks before release");
-    frame(5);
-    glide({goal.x-app.hud.rx*17/10,goal.y+sh/17},24);
+    frame(3);
+    glide({goal.x-app.hud.rx*17/10,goal.y+sh/17},16);
     RECT actual{};GetWindowRect(note,&actual);
     expect(!app.toss.dimmed && !IsWindowVisible(app.toss.surface) && actual.right-actual.left==w &&
            !(GetWindowLongPtrW(note,GWL_EXSTYLE)&WS_EX_LAYERED),"Pulling away restores the full window");
-    frame(5);
-    glide(goal,25);
+    frame(3);
+    glide(goal,17);
     expect(app.toss.dimmed && app.toss.ghost,"Returning to portal resumes suction");
     frame(4);
     showCursor=false;
+    mark("drop");
     logFile<<"Drop ms "<<int(video.tellp()/(width*height*4)*1000/fps)<<std::endl;
     app.drop(note,goal,false);
     tick(30);
@@ -267,7 +333,8 @@ void demo(App& app,RECT area,POINT goal) {
     for(int i=0;i<=8;i++){app.began=at(i/float(fps));app.draw();frame();}
     expect(IsIconic(note) && !(GetWindowLongPtrW(note,GWL_EXSTYLE)&WS_EX_LAYERED),"Drop minimizes the window and restores opacity");
     DestroyWindow(note);
-    frame(12);
+    frame(8);
+    app.demoCursor=nullptr;
     demoPage.reset();demoCode.reset();
     SelectObject(bitmap,previous);
     DeleteObject(image);DeleteDC(bitmap);ReleaseDC(nullptr,screen);
@@ -395,8 +462,10 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR command,int) {
         expect(app.phase==Phase::Aiming && app.preview.bands.empty(),"Click arms the device before opening");
         expect(WindowFromPoint(goal)==app.overlay,"The next click is intercepted only while aiming");
         expect(app.wheelHook!=nullptr && app.escape,"Scroll and Esc captured");
+        expect(app.picker.open() && app.picker.tiles.size()==3,"All open windows appear together");
+        expect(app.picker.tiles.back().current,"Grid identifies the current window");
         click(goal);
-        expect(app.phase==Phase::Flying,"Flight precedes impact");
+        expect(!app.picker.open() && app.phase==Phase::Flying,"Outside click shoots without an extra selection");
         expect(GetForegroundWindow()==fixtures[0],"Aiming preserves original app focus");
         tick(1030);
         logFile<<"Selected: "<<std::string(app.name.begin(),app.name.end())<<std::endl;
@@ -454,7 +523,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR command,int) {
         expect(!IsWindowVisible(app.overlay),"Hide");
         app.process(WM_HOTKEY,1,0);
         click(body());app.process(WM_RBUTTONUP,0,0);
-        expect(app.idle() && WindowFromPoint(goal)==fixtures[0],"Right-click leaves aiming without sending a click");
+        expect(!app.picker.open() && app.idle() && WindowFromPoint(goal)==fixtures[0],"Right-click leaves aiming without sending a click");
         click(body());click(goal);tick(985);
         expect(app.ready(),"Reopen");
         HWND dest=app.apps[0].handle;
@@ -470,7 +539,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR command,int) {
 
             SetForegroundWindow(fixtures[1]);
             SetForegroundWindow(fixtures[0]);tick(120);
-            demo(app,r,goal);
+            demo(app,r,goal,fixtures);
             tick(70);
             dest=GetForegroundWindow();
         }

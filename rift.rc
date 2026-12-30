@@ -8,8 +8,8 @@
 9 RCDATA "assets/jump.wav"
 10 RCDATA "assets/slime.wav"
 1 VERSIONINFO
-FILEVERSION 0,4,0,0
-PRODUCTVERSION 0,4,0,0
+FILEVERSION 0,5,0,0
+PRODUCTVERSION 0,5,0,0
 FILEOS 0x40004
 FILETYPE 0x1
 BEGIN
@@ -18,7 +18,7 @@ BEGIN
     BLOCK "040904B0"
     BEGIN
       VALUE "FileDescription", "Rift window switcher"
-      VALUE "FileVersion", "0.4.0"
+      VALUE "FileVersion", "0.5.0"
       VALUE "ProductName", "Rift"
     END
   END

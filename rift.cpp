@@ -74,6 +74,8 @@ wstring screenName(const Window& window) {
         name.erase(0,name.find_first_not_of(L" \t"));
         CharUpperBuffW(name.data(),name.size());
     }
+    if(name==L"GOOGLE CHROME")return L"CHROME";
+    if(name==L"VISUAL STUDIO CODE")return L"CODE";
     if(name==L"EXPLORER")return L"FILES";
     if(name==L"MSEDGE")return L"EDGE";
     if(name==L"WINDOWSTERMINAL" || name==L"OPENCONSOLE")return L"TERM";
@@ -141,6 +143,7 @@ struct Preview {
 };
 
 #include "extras.h"
+#include "picker.h"
 enum class Phase { Idle, Aiming, Flying, Previewing, Closing, Traveling, Landing, Throwing };
 struct App {
     HWND overlay=nullptr,host=nullptr,original=nullptr;
@@ -148,6 +151,10 @@ struct App {
     std::unique_ptr<Renderer> graphics;
     Layout hud;
     Preview preview;
+    WindowPicker picker;
+#ifdef RIFT_TEST
+    POINT* demoCursor=nullptr;
+#endif
     std::vector<Window> apps;
     int selection=0,wheel=0,steps=0;
     Phase phase=Phase::Idle;
@@ -335,6 +342,7 @@ struct App {
             return;
         }
         if(!dragged) {
+            picker.hide();
             // A changing window region can clip a still-presented GPU frame.
             // During this gesture the transparent swap chain owns the silhouette.
             dragged=true;
@@ -396,7 +404,7 @@ struct App {
         if(preview.bands.empty())ShowWindow(host,SW_HIDE);
         InvalidateRect(host,nullptr,TRUE);
     }
-    void arm() {
+    void arm(bool showWindows=false) {
         if(!idle() || !visible)return;
         original=GetForegroundWindow();
         apps.clear();
@@ -443,12 +451,14 @@ struct App {
         tuned=began-std::chrono::seconds(1);
         escape=RegisterHotKey(overlay,2,MOD_NOREPEAT|(quick?MOD_ALT:0),VK_ESCAPE);
         hud.mask(overlay,false,true);
+        if(showWindows)picker.show(overlay,hud,apps,original);
         SetCursor(LoadCursor(nullptr,IDC_CROSS));
         draw();
         SetTimer(overlay,1,15,nullptr);
     }
     void shoot(POINT location) {
         if(phase!=Phase::Aiming)return;
+        picker.hide();
         launch=hud.outlet();
         target={location.x-hud.left,location.y-hud.top};
         hud.x=target.x;hud.y=target.y;
@@ -488,6 +498,7 @@ struct App {
         select();
     }
     void releasePreview() {
+        picker.hide();
         if(wheelHook){UnhookWindowsHookEx(wheelHook);wheelHook=nullptr;}
         if(moves){UnhookWinEvent(moves);moves=nullptr;}
         cancelMove();
@@ -652,14 +663,21 @@ struct App {
         updated=Clock::now();
         Frame frame{float(hud.x),float(hud.y),hud.rx*scale,hud.ry*scale,
                     motion?age:0,reveal,pulse,0,(ready() || leaving || phase==Phase::Throwing)?alpha:0};
+        POINT aim{};
         if(phase==Phase::Aiming) {
-            POINT p;GetCursorPos(&p);
-            frame.aimX=p.x-hud.left;frame.aimY=p.y-hud.top;
-            frame.aimRadius=15+2*std::sin(frame.time*6);
+            GetCursorPos(&aim);
+#ifdef RIFT_TEST
+            if(demoCursor)aim=*demoCursor;
+#endif
+            frame.aimX=aim.x-hud.left;frame.aimY=aim.y-hud.top;
+            if(!hud.onDevice(aim) && !(picker.open() && PtInRect(&picker.panel,aim)))
+                frame.aimRadius=15+2*std::sin(frame.time*6);
         } else if(phase==Phase::Flying)flight(frame,age/flightDuration);
         else if(ready() && motion)frame.impact=1-ease(age/.28f);
         else if(travel && motion)approach(frame,out);
         graphics->begin(frame);
+        if(phase==Phase::Aiming && picker.open())
+            picker.draw(*graphics,hud,apps.empty()?nullptr:&apps[selection],aim);
         if(ready() && unstable && age<.72f)hud.slime(*graphics,age);
         if(ready() && age>.35f && !name.empty()) {
             if(toss.moving) {
@@ -738,7 +756,8 @@ struct App {
             return 0;
         case WM_SETCURSOR:
             if(phase==Phase::Aiming && !holding) {
-                SetCursor(LoadCursor(nullptr,IDC_CROSS));return TRUE;
+                GetCursorPos(&p);
+                SetCursor(LoadCursor(nullptr,(picker.open() && picker.hit(p)>=0)?IDC_HAND:IDC_CROSS));return TRUE;
             }
             break;
         case WM_CLOSE: PostQuitMessage(0);return 0;
@@ -760,6 +779,20 @@ struct App {
             p={GET_X_LPARAM(arg),GET_Y_LPARAM(arg)};
             ClientToScreen(overlay,&p);
             if(!idle() && !choosing())return 0;
+            if(phase==Phase::Aiming && picker.open() && PtInRect(&picker.panel,p)) {
+                int i=picker.hit(p);
+                if(i<0)return 0;
+                auto tile=picker.tiles[i];
+                if(tile.current){dismiss();return 0;}
+                auto dest=std::find_if(apps.begin(),apps.end(),[&](const Window& item){
+                    return !item.tab && item.handle==tile.source && item.alive();
+                });
+                if(dest==apps.end()){picker.show(overlay,hud,apps,original);return 0;}
+                picker.hide();
+                tune(int(dest-apps.begin())-selection);
+                began=Clock::now();
+                draw();return 0;
+            }
             if(!hud.onDevice(p)) {
                 if(phase==Phase::Aiming)shoot(p);
                 else if(ready())finish(true);
@@ -781,7 +814,7 @@ struct App {
                 else endHold();
             }
             if(phase==Phase::Aiming && !hud.onDevice(p)) {
-                SetCursor(LoadCursor(nullptr,IDC_CROSS));return 0;
+                SetCursor(LoadCursor(nullptr,(picker.open() && picker.hit(p)>=0)?IDC_HAND:IDC_CROSS));return 0;
             }
             SetCursor(LoadCursor(nullptr,(holding&&!turning) ||
                 (hud.onDevice(p)&&!hud.onDial(p))?IDC_SIZEALL:IDC_HAND));
@@ -795,7 +828,7 @@ struct App {
                 }
                 endHold();
                 if(!dragged) {
-                    if(idle())arm();
+                    if(idle())arm(!turning);
                     else if(turning)tune(1);
                     else finish(false);
                 }

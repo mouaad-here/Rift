@@ -5,7 +5,7 @@
 <h1 align="center">Rift</h1>
 
 <p align="center">
-  Shoot a portal into your Windows desktop. Scroll to pick a window or browser tab, then jump through.
+  Click the portal gun, pick an open window and jump through to it.
 </p>
 
 <p align="center">
@@ -15,14 +15,16 @@
 </p>
 
 <p align="center">
-  <img src="previews/window-throw.gif" width="900" alt="An editor window shrinks as it approaches a green portal over Chrome, grows back when pulled away, then disappears into the portal on release.">
+  <img src="previews/window-throw.gif" width="840" alt="Clicking the device reveals four open windows. Selecting Chrome and clicking inside the portal pulls the view through to the browser. A second shot shows the reversible window throw.">
 </p>
 
 ## Take your first trip
 
 1. **Run [Rift.exe](https://github.com/mouaad-here/Rift-/releases/latest/download/Rift.exe)** with at least two windows open. The little device appears near the lower-right corner. Drag its handle to move it.
-2. **Click the device**, then click where you want the portal. A green shot opens a window into another app while your current app stays in focus.
-3. **Scroll over the portal** to change destinations. Click inside to travel, or press **Esc** to cancel.
+2. **Click the device** to see your open windows together. Pick a thumbnail, then click where you want the portal. To use the highlighted window, click directly outside the grid.
+3. **Click inside the portal** to fly through to the selected window. Scroll over the portal to change destinations first, or press **Esc** to cancel.
+
+The grid fits the windows on your current desktop beside the device. Your active window is marked **Current**. Clicking it closes the grid and keeps you where you are.
 
 For a faster switch, press **Alt + Q**, keep **Alt** held while you scroll, then release **Alt** to travel.
 
@@ -73,7 +75,7 @@ Set-Location Rift-
 
 Run `.\build.ps1 -Test` to open the sample windows and run the integration checks. The log is written to `build/test.txt`. If Windows keeps another app in front, bring the Rift test workspace forward.
 
-The demo uses clean Chrome and VS Code captures from a separate Windows desktop. The test harness displays them in sample windows and scripts the drag through Rift’s hover and drop code. The GIF trims the pauses and shortens the scripted pointer movements. The portal animations run at their original speed.
+The demo uses clean Chrome and VS Code captures from a separate Windows desktop. The test harness displays them in sample windows and sends clicks through Rift’s window picker and portal. It also scripts a reversible window throw. The cursor rings mark clicks in the recording. The portal animations run at their original speed.
 
 With Chrome, VS Code, Python and FFmpeg installed, run the following from the project root. Keep other always-on-top windows out of the capture area.
 

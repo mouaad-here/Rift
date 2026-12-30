@@ -1,4 +1,4 @@
-RIFT 0.4.0   |   WINDOWS x64
+RIFT 0.5.0   |   WINDOWS x64
 
 Open at least two windows, then run Rift.exe. The device appears near
 the lower right on first launch. Drag the handle to move it.
@@ -8,7 +8,9 @@ Press Alt + Q. Keep Alt down, scroll to choose a window and release Alt
 to travel. Esc cancels. If another program owns Alt + Q, use the device.
 
 OPEN A PORTAL
-Click the device, then click where you want the shot to land.
+Click the device to see your open windows. Pick a thumbnail, then click
+where you want the portal. To use the highlighted destination, click
+directly outside the grid. Click Current to cancel.
 Scroll over the portal or device to change destinations.
 Click in the portal to travel. Press Esc or right-click to cancel.
 
